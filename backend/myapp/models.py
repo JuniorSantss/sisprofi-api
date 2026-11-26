@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
+from django.db.models import Q
 
 
 
@@ -56,6 +57,15 @@ class Agendamento(models.Model):
     horario = models.TimeField()
     motivo = models.CharField(max_length=255)
     status = models.CharField(max_length=30)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["data", "horario"],
+                condition=Q(status="Agendado"),
+                name="unique_agendamento_data_horario"
+            )
+        ]
 
     def __str__(self):
         return f'{self.aluno.nome} - {self.data} {self.horario}'

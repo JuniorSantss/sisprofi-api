@@ -3,6 +3,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
+from datetime import date
+from django.db import IntegrityError, transaction
 
 from myapp.models import (
     Aluno,
@@ -81,6 +83,59 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
+        methods=["get"],
+        permission_classes=[IsAuthenticated],
+        url_path="horarios-disponiveis",
+    )
+    def horarios_disponiveis(self, request):
+        data_str = request.query_params.get("data")
+
+        if not data_str:
+            return Response(
+                {"detail": "Informe uma data."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            data_selecionada = date.fromisoformat(data_str)
+        except ValueError:
+            return Response(
+                {"detail": "Data inválida."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        horarios_fixos = [
+            "08:00", "09:00", "10:00", "11:00",
+            "14:00", "15:00", "16:00", "17:00",
+        ]
+
+        agendamentos = Agendamento.objects.filter(
+            data=data_selecionada
+        ).exclude(
+            status="Agendado"
+        )
+
+        ocupados = {
+            item.strftime("%H:%M")
+            for item in agendamentos.values_list(
+                "horario", flat=True
+            )
+        }
+
+        disponiveis = [
+            horario
+            for horario in horarios_fixos
+            if horario not in ocupados
+        ]
+
+        return Response({
+            "data": data_str,
+            "horarios_disponiveis": disponiveis,
+            "horarios_ocupados": sorted(ocupados),
+        })
+
+    @action(
+        detail=False,
         methods=["post"],
         permission_classes=[IsAuthenticated],
         url_path="meu-agendamento",
@@ -96,11 +151,24 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 
         dados = request.data.copy()
         dados["aluno"] = aluno.cpf_aluno
+        dados["status"] = "Agendado"
 
         serializer = AgendamentoSerializer(data=dados)
         serializer.is_valid(raise_exception=True)
 
-        agendamento = serializer.save()
+        try:
+            with transaction.atomic():
+                agendamento = serializer.save()
+        except IntegrityError:
+            return Response(
+                {
+                    "detail": (
+                        "Não foi possível reservar este horário. "
+                        "Atualize a disponibilidade e tente novamente."
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
 
         return Response(
             AgendamentoSerializer(agendamento).data,

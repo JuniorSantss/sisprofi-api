@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 const API_URL =
   Platform.OS === "web"
     ? "http://localhost:8000/api/v1"
-    : "http://192.168.1.160:8000/api/v1";
+    : "http://10.182.194.69:8000/api/v1";
 
 export async function loginAluno(username: string, password: string) {
   const response = await fetch(`${API_URL}/token/`, {
@@ -96,11 +96,21 @@ export async function criarAgendamento(dados: {
   const resposta = await response.json();
 
   if (!response.ok) {
-    throw new Error(
+    const mensagem =
       resposta?.detail ||
-        resposta?.non_field_errors?.[0] ||
-        "Não foi possível realizar o agendamento.",
-    );
+      resposta?.non_field_errors?.[0] ||
+      "Não foi possível realizar o agendamento.";
+
+    if (
+      mensagem.includes("must make a unique set") ||
+      mensagem.includes("horário já está ocupado")
+    ) {
+      throw new Error(
+        "Este horário já está reservado. Selecione outro horário disponível.",
+      );
+    }
+
+    throw new Error(mensagem);
   }
 
   return resposta;
@@ -116,4 +126,36 @@ export async function listarProgramas() {
   }
 
   return dados;
+}
+
+export async function buscarHorariosDisponiveis(data: string): Promise<{
+  data: string;
+  horarios_disponiveis: string[];
+  horarios_ocupados: string[];
+}> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/agendamentos/horarios-disponiveis/?data=${encodeURIComponent(data)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  const resposta = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      resposta?.detail || "Não foi possível consultar os horários.",
+    );
+  }
+
+  return resposta;
 }

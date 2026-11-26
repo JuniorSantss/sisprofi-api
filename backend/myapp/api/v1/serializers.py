@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 from myapp.models import (
     Aluno,
@@ -83,27 +84,66 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def validate(self, data):
-        aluno = data.get('aluno')
+        aluno = data.get(
+            'aluno',
+            getattr(self.instance, 'aluno', None)
+        )
 
-        agendamento_ativo = Agendamento.objects.filter(
-            aluno=aluno,
-            status='Agendado'
-        ).exists()
+        data_agendamento = data.get(
+            'data',
+            getattr(self.instance, 'data', None)
+        )
 
-        if agendamento_ativo:
-            raise serializers.ValidationError(
-                'O aluno já possui um atendimento ativo.'
+        horario = data.get(
+            'horario',
+            getattr(self.instance, 'horario', None)
+        )
+
+        status_agendamento = data.get(
+            'status',
+            getattr(self.instance, 'status', 'Agendado')
+        )
+
+        # Mantém a regra de um agendamento ativo por aluno.
+        if self.instance is None:
+            if Agendamento.objects.filter(
+                aluno=aluno,
+                status='Agendado'
+            ).exists():
+                raise serializers.ValidationError(
+                    'O aluno já possui um agendamento ativo.'
+                )
+
+            if Atendimento.objects.filter(
+                agendamento__aluno=aluno,
+                status__in=['Em andamento', 'Com pendência']
+            ).exists():
+                raise serializers.ValidationError(
+                    'O aluno já possui atendimento ativo.'
+                )
+
+        # Verifica se a data e o horário já estão ocupados.
+        if (
+            data_agendamento
+            and horario
+            and status_agendamento == 'Agendado'
+        ):
+            agendamentos = Agendamento.objects.filter(
+                data=data_agendamento,
+                horario=horario
+            ).exclude(
+                status__in=['Cancelado', 'Cancelada']
             )
 
-        atendimento_ativo = Atendimento.objects.filter(
-            agendamento__aluno=aluno,
-            status__in=['Em andamento', 'Com pendência']
-        ).exists()
+            if self.instance:
+                agendamentos = agendamentos.exclude(
+                    pk=self.instance.pk
+                )
 
-        if atendimento_ativo:
-            raise serializers.ValidationError(
-                'O aluno já possui atendimento ativo.'
-            )
+            if agendamentos.exists():
+                raise serializers.ValidationError(
+                    'Este horário já está ocupado. Selecione outro.'
+                )
 
         return data
 
