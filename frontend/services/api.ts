@@ -203,6 +203,12 @@ export async function atualizarPendencia(
   });
 }
 
+export async function excluirPendencia(id: number) {
+  return apiRequest(`/pendencias/${id}/`, {
+    method: "DELETE",
+  });
+}
+
 export async function atualizarFuncionario(
   cpf: string,
   dados: {

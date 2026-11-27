@@ -214,3 +214,24 @@ class PendenciaViewSet(viewsets.ModelViewSet):
     queryset = Pendencia.objects.all()
     serializer_class = PendenciaSerializer
     permission_classes = [IsAuthenticated]
+
+    def perform_destroy(self, instance):
+        atendimento = instance.atendimento
+
+        instance.delete()
+
+        if atendimento.status == 'Concluído':
+            return
+
+        possui_pendencia_aberta = Pendencia.objects.filter(
+            atendimento=atendimento
+        ).exclude(
+            status='Concluída'
+        ).exists()
+
+        if possui_pendencia_aberta:
+            atendimento.status = 'Com pendência'
+        else:
+            atendimento.status = 'Em andamento'
+
+        atendimento.save(update_fields=['status'])
