@@ -159,3 +159,37 @@ export async function buscarHorariosDisponiveis(data: string): Promise<{
 
   return resposta;
 }
+
+export type PerfilAluno = {
+  cpf_aluno: string;
+  nome: string;
+  contato: string;
+  curso: string;
+  programas: number[];
+  nomes_programas: string[];
+};
+
+export async function buscarMeuPerfil(): Promise<PerfilAluno> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(`${API_URL}/alunos/me/`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const dados = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      dados?.detail || "Não foi possível carregar o perfil do aluno.",
+    );
+  }
+
+  return dados;
+}

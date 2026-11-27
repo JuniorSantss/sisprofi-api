@@ -401,6 +401,21 @@ export default function AgendamentoScreen() {
           </Text>
         </View>
 
+        <TouchableOpacity
+          onPress={() => router.push("/perfil")}
+          style={{
+            backgroundColor: "#064F91",
+            padding: 14,
+            borderRadius: 8,
+            alignItems: "center",
+            marginBottom: 12,
+          }}
+        >
+          <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>
+            Meu perfil
+          </Text>
+        </TouchableOpacity>
+
         <View style={styles.acoesAgendamento}>
           <TouchableOpacity
             style={styles.botaoVoltar}
