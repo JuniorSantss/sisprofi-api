@@ -10,6 +10,7 @@ import {
   View,
   ActivityIndicator,
   ScrollView,
+  Platform,
 } from "react-native";
 
 import { useRouter } from "expo-router";
@@ -234,38 +235,82 @@ export default function AgendamentoScreen() {
           Data <Text style={styles.asterisco}>*</Text>
         </Text>
 
-        <TouchableOpacity
-          style={styles.campoData}
-          onPress={() => setMostrarCalendario(true)}
-        >
-          <Ionicons name="calendar-outline" size={22} color="#064F91" />
+        {Platform.OS === "web" ? (
+          <View style={styles.campoData}>
+            <Ionicons name="calendar-outline" size={22} color="#064F91" />
 
-          <Text
-            style={[
-              styles.textoData,
-              dataSelecionada && styles.textoDataSelecionada,
-            ]}
-          >
-            {dataSelecionada
-              ? dataSelecionada.toLocaleDateString("pt-BR")
-              : "Selecione uma data"}
-          </Text>
-        </TouchableOpacity>
+            <input
+              type="date"
+              aria-label="Selecione uma data"
+              value={dataAPI}
+              min={formatarDataAPI(new Date())}
+              onChange={(event) => {
+                const valor = event.target.value;
 
-        {mostrarCalendario && (
-          <DateTimePicker
-            value={dataSelecionada || new Date()}
-            mode="date"
-            display="calendar"
-            minimumDate={new Date()}
-            onChange={(_, data) => {
-              setMostrarCalendario(false);
+                if (!valor) {
+                  setDataSelecionada(null);
+                  return;
+                }
 
-              if (data) {
-                setDataSelecionada(data);
-              }
-            }}
-          />
+                if (valor < formatarDataAPI(new Date())) {
+                  return;
+                }
+
+                const [ano, mes, dia] = valor.split("-").map(Number);
+
+                setDataSelecionada(new Date(ano, mes - 1, dia));
+              }}
+              style={{
+                flex: 1,
+                width: "100%",
+                minWidth: 0,
+                height: 44,
+                border: "none",
+                outline: "none",
+                backgroundColor: "transparent",
+                color: "#064F91",
+                fontSize: 13,
+                fontFamily: "inherit",
+                cursor: "pointer",
+              }}
+            />
+          </View>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={styles.campoData}
+              onPress={() => setMostrarCalendario(true)}
+            >
+              <Ionicons name="calendar-outline" size={22} color="#064F91" />
+
+              <Text
+                style={[
+                  styles.textoData,
+                  dataSelecionada && styles.textoDataSelecionada,
+                ]}
+              >
+                {dataSelecionada
+                  ? dataSelecionada.toLocaleDateString("pt-BR")
+                  : "Selecione uma data"}
+              </Text>
+            </TouchableOpacity>
+
+            {mostrarCalendario && (
+              <DateTimePicker
+                value={dataSelecionada || new Date()}
+                mode="date"
+                display={Platform.OS === "android" ? "calendar" : "default"}
+                minimumDate={new Date()}
+                onChange={(_, data) => {
+                  setMostrarCalendario(false);
+
+                  if (data) {
+                    setDataSelecionada(data);
+                  }
+                }}
+              />
+            )}
+          </>
         )}
 
         <Text style={styles.labelCampo}>
