@@ -368,7 +368,7 @@ export default function AgendamentosPage() {
                                 <span className="inline-flex rounded-lg bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-500">
                                   Atendido
                                 </span>
-                              ) : (
+                              ) : agendamento.status === "Agendado" ? (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -378,6 +378,10 @@ export default function AgendamentosPage() {
                                 >
                                   Atender
                                 </button>
+                              ) : (
+                                <span className="inline-flex rounded-lg bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-500">
+                                  {agendamento.status}
+                                </span>
                               )}
                             </td>
                           </tr>

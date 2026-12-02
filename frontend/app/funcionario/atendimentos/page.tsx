@@ -74,7 +74,7 @@ export default function AtendimentosPage() {
     useState<Funcionario | null>(null);
   const [pendencias, setPendencias] = useState<Pendencia[]>([]);
 
-  const [filtroStatus, setFiltroStatus] = useState("Todos");
+  const [filtroStatus, setFiltroStatus] = useState("Em andamento");
 
   const [modalConfirmarConclusao, setModalConfirmarConclusao] = useState(false);
   const [atendimentoParaConcluir, setAtendimentoParaConcluir] =
@@ -755,47 +755,45 @@ export default function AtendimentosPage() {
 
                 <div className="mb-8 flex justify-center">
                   <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-white p-2 shadow-sm">
-                    {[
-                      "Todos",
-                      "Em andamento",
-                      "Com pendência",
-                      "Concluído",
-                    ].map((item) => {
-                      const ativo = filtroStatus === item;
+                    {["Em andamento", "Com pendência", "Concluído"].map(
+                      (item) => {
+                        const ativo = filtroStatus === item;
 
-                      return (
-                        <button
-                          key={item}
-                          type="button"
-                          onClick={() => setFiltroStatus(item)}
-                          className={`relative inline-flex min-w-[150px] cursor-pointer items-center justify-center rounded-xl px-5 py-3 text-sm font-extrabold transition-all duration-200 ${
-                            ativo
-                              ? "bg-[#064F91] text-white shadow-md"
-                              : "bg-[#F3F8FD] text-[#064F91] hover:bg-[#E4EFF8]"
-                          }`}
-                        >
-                          <span>{item}</span>
-
-                          <span
-                            className={`ml-2 rounded-full px-2 py-0.5 text-xs font-black ${
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => setFiltroStatus(item)}
+                            className={`relative inline-flex min-w-[150px] cursor-pointer items-center justify-center rounded-xl px-5 py-3 text-sm font-extrabold transition-all duration-200 ${
                               ativo
-                                ? "bg-white/20 text-white"
-                                : "bg-white text-[#064F91]"
+                                ? "bg-[#064F91] text-white shadow-md"
+                                : "bg-[#F3F8FD] text-[#064F91] hover:bg-[#E4EFF8]"
                             }`}
                           >
-                            {item === "Todos"
-                              ? atendimentos.length
-                              : atendimentos.filter(
-                                  (atendimento) => atendimento.status === item,
-                                ).length}
-                          </span>
+                            <span>{item}</span>
 
-                          {ativo && (
-                            <span className="absolute bottom-0 left-0 h-1 w-full rounded-b-xl bg-[#FF681D]" />
-                          )}
-                        </button>
-                      );
-                    })}
+                            <span
+                              className={`ml-2 rounded-full px-2 py-0.5 text-xs font-black ${
+                                ativo
+                                  ? "bg-white/20 text-white"
+                                  : "bg-white text-[#064F91]"
+                              }`}
+                            >
+                              {item === "Todos"
+                                ? atendimentos.length
+                                : atendimentos.filter(
+                                    (atendimento) =>
+                                      atendimento.status === item,
+                                  ).length}
+                            </span>
+
+                            {ativo && (
+                              <span className="absolute bottom-0 left-0 h-1 w-full rounded-b-xl bg-[#FF681D]" />
+                            )}
+                          </button>
+                        );
+                      },
+                    )}
                   </div>
                 </div>
               </div>
