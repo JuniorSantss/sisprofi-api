@@ -52,6 +52,7 @@ type AtendimentoDoDia = {
   id: number;
   horario: string;
   aluno: string;
+  motivo: string;
   status: string;
 };
 

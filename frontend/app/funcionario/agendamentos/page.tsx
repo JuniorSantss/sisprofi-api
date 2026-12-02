@@ -45,6 +45,12 @@ type AgendamentoTela = AgendamentoAPI & {
   nomeAluno: string;
 };
 
+type Funcionario = {
+  cpf_func: string;
+  nome: string;
+  email: string;
+};
+
 export default function AgendamentosPage() {
   const router = useRouter();
 
@@ -124,7 +130,7 @@ export default function AgendamentosPage() {
       });
   }, [agendamentos, hoje]);
 
-  async function atenderAgendamento(agendamento: Agendamento) {
+  async function atenderAgendamento(agendamento: AgendamentoTela) {
     try {
       setErro("");
 
