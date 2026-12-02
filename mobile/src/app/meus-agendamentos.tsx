@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { useRouter, useFocusEffect } from "expo-router";
+import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 
 import {
@@ -22,6 +22,9 @@ import {
 
 export default function MeusAgendamentosScreen() {
   const router = useRouter();
+  const { novoAgendamentoId } = useLocalSearchParams<{
+    novoAgendamentoId?: string;
+  }>();
 
   const [agendamentos, setAgendamentos] = useState<AgendamentoAluno[]>([]);
   const [carregando, setCarregando] = useState(true);
