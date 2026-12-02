@@ -27,6 +27,7 @@ class Aluno(models.Model):
     contato = models.CharField(max_length=15)
     curso = models.CharField(max_length=100)
     programas = models.ManyToManyField(Programa)
+    primeiro_acesso = models.BooleanField(default=True)
 
     def __str__(self):
         return self.nome
