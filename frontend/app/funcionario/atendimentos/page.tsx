@@ -74,7 +74,7 @@ export default function AtendimentosPage() {
     useState<Funcionario | null>(null);
   const [pendencias, setPendencias] = useState<Pendencia[]>([]);
 
-  const [filtroStatus, setFiltroStatus] = useState("Em andamento");
+  const [filtroStatus, setFiltroStatus] = useState("Todos");
 
   const [modalConfirmarConclusao, setModalConfirmarConclusao] = useState(false);
   const [atendimentoParaConcluir, setAtendimentoParaConcluir] =
@@ -129,7 +129,15 @@ export default function AtendimentosPage() {
       setAgendamentos(dadosAgendamentos);
 
       const atendimentosOrdenados = [...dadosAtendimentos].sort(
-        (a, b) => b.id - a.id,
+        (a: Atendimento, b: Atendimento) => {
+          const aConcluido = a.status === "Concluído";
+          const bConcluido = b.status === "Concluído";
+
+          if (aConcluido && !bConcluido) return 1;
+          if (!aConcluido && bConcluido) return -1;
+
+          return b.id - a.id;
+        },
       );
 
       const pendenciasOrdenadas = [...dadosPendencias].sort(
@@ -747,44 +755,47 @@ export default function AtendimentosPage() {
 
                 <div className="mb-8 flex justify-center">
                   <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-white p-2 shadow-sm">
-                    {["Em andamento", "Com pendência", "Concluído"].map(
-                      (item) => {
-                        const ativo = filtroStatus === item;
+                    {[
+                      "Todos",
+                      "Em andamento",
+                      "Com pendência",
+                      "Concluído",
+                    ].map((item) => {
+                      const ativo = filtroStatus === item;
 
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => setFiltroStatus(item)}
-                            className={`relative inline-flex min-w-[150px] cursor-pointer items-center justify-center rounded-xl px-5 py-3 text-sm font-extrabold transition-all duration-200 ${
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => setFiltroStatus(item)}
+                          className={`relative inline-flex min-w-[150px] cursor-pointer items-center justify-center rounded-xl px-5 py-3 text-sm font-extrabold transition-all duration-200 ${
+                            ativo
+                              ? "bg-[#064F91] text-white shadow-md"
+                              : "bg-[#F3F8FD] text-[#064F91] hover:bg-[#E4EFF8]"
+                          }`}
+                        >
+                          <span>{item}</span>
+
+                          <span
+                            className={`ml-2 rounded-full px-2 py-0.5 text-xs font-black ${
                               ativo
-                                ? "bg-[#064F91] text-white shadow-md"
-                                : "bg-[#F3F8FD] text-[#064F91] hover:bg-[#E4EFF8]"
+                                ? "bg-white/20 text-white"
+                                : "bg-white text-[#064F91]"
                             }`}
                           >
-                            <span>{item}</span>
-
-                            <span
-                              className={`ml-2 rounded-full px-2 py-0.5 text-xs font-black ${
-                                ativo
-                                  ? "bg-white/20 text-white"
-                                  : "bg-white text-[#064F91]"
-                              }`}
-                            >
-                              {
-                                atendimentos.filter(
+                            {item === "Todos"
+                              ? atendimentos.length
+                              : atendimentos.filter(
                                   (atendimento) => atendimento.status === item,
-                                ).length
-                              }
-                            </span>
+                                ).length}
+                          </span>
 
-                            {ativo && (
-                              <span className="absolute bottom-0 left-0 h-1 w-full rounded-b-xl bg-[#FF681D]" />
-                            )}
-                          </button>
-                        );
-                      },
-                    )}
+                          {ativo && (
+                            <span className="absolute bottom-0 left-0 h-1 w-full rounded-b-xl bg-[#FF681D]" />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -808,11 +819,13 @@ export default function AtendimentosPage() {
                   </div>
                 ) : atendimentosFiltrados.length === 0 ? (
                   <div className="flex h-full items-center justify-center text-sm text-[#064F91]">
-                    {filtroStatus === "Em andamento"
-                      ? "Nenhum atendimento em andamento."
-                      : filtroStatus === "Com pendência"
-                        ? "Nenhum atendimento com pendência."
-                        : "Nenhum atendimento concluído."}
+                    {filtroStatus === "Todos"
+                      ? "Nenhum atendimento registrado."
+                      : filtroStatus === "Em andamento"
+                        ? "Nenhum atendimento em andamento."
+                        : filtroStatus === "Com pendência"
+                          ? "Nenhum atendimento com pendência."
+                          : "Nenhum atendimento concluído."}
                   </div>
                 ) : filtroStatus === "Concluído" ? (
                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

@@ -297,7 +297,10 @@ export default function MeusAgendamentosScreen() {
                     <LinhaInformacao
                       icone="calendar-outline"
                       titulo="Data"
-                      valor={agendamento.data.split("-").reverse().join("/")}
+                      valor={agendamentoDetalhes.data
+                        .split("-")
+                        .reverse()
+                        .join("/")}
                     />
                   </View>
 
@@ -305,7 +308,7 @@ export default function MeusAgendamentosScreen() {
                     <LinhaInformacao
                       icone="time-outline"
                       titulo="Horário"
-                      valor={agendamento.horario.slice(0, 5)}
+                      valor={agendamentoDetalhes.horario.slice(0, 5)}
                     />
                   </View>
                 </View>
