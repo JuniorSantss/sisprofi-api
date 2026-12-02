@@ -15,7 +15,15 @@ import {
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { criarAgendamento, buscarHorariosDisponiveis } from "../services/api";
+import {
+  criarAgendamento,
+  buscarHorariosDisponiveis,
+  listarMeusAgendamentos,
+  buscarDashboardAluno,
+} from "../services/api";
+
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 
 export default function AgendamentoScreen() {
   const HORARIOS_DISPONIVEIS = [
@@ -38,10 +46,51 @@ export default function AgendamentoScreen() {
   const [horario, setHorario] = useState("");
   const [motivo, setMotivo] = useState("");
   const [carregando, setCarregando] = useState(false);
+  const [agendamentoBloqueado, setAgendamentoBloqueado] = useState(true);
+
+  const [verificandoBloqueio, setVerificandoBloqueio] = useState(true);
   const [horariosLivres, setHorariosLivres] = useState<string[]>([]);
   const [buscandoHorarios, setBuscandoHorarios] = useState(false);
   const [erroHorarios, setErroHorarios] = useState("");
   const [atualizacaoHorarios, setAtualizacaoHorarios] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+
+      async function verificarBloqueio() {
+        try {
+          setVerificandoBloqueio(true);
+
+          const [agendamentos, dashboard] = await Promise.all([
+            listarMeusAgendamentos(),
+            buscarDashboardAluno(),
+          ]);
+
+          if (!ativo) return;
+
+          setAgendamentoBloqueado(
+            agendamentos.some((item) => item.status === "Agendado") ||
+              dashboard.atendimentos_ativos > 0,
+          );
+        } catch {
+          if (ativo) {
+            setAgendamentoBloqueado(true);
+          }
+        } finally {
+          if (ativo) {
+            setVerificandoBloqueio(false);
+          }
+        }
+      }
+
+      verificarBloqueio();
+
+      return () => {
+        ativo = false;
+      };
+    }, []),
+  );
 
   function formatarDataAPI(data: Date) {
     const ano = data.getFullYear();
@@ -111,20 +160,18 @@ export default function AgendamentoScreen() {
     try {
       setCarregando(true);
 
-      await criarAgendamento({
+      const novoAgendamento = await criarAgendamento({
         data: formatarDataAPI(dataSelecionada!),
         horario: horario.trim(),
         motivo: motivo.trim(),
       });
 
-      Alert.alert(
-        "Agendamento realizado",
-        "Seu atendimento foi agendado com sucesso.",
-      );
-
-      setDataSelecionada(null);
-      setHorario("");
-      setMotivo("");
+      router.replace({
+        pathname: "/meus-agendamentos",
+        params: {
+          novoAgendamentoId: String(novoAgendamento.id),
+        },
+      });
     } catch (error) {
       Alert.alert(
         "Não foi possível agendar",
@@ -401,34 +448,24 @@ export default function AgendamentoScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={() => router.push("/perfil")}
-          style={{
-            backgroundColor: "#064F91",
-            padding: 14,
-            borderRadius: 8,
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
-          <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>
-            Meu perfil
-          </Text>
-        </TouchableOpacity>
-
         <View style={styles.acoesAgendamento}>
           <TouchableOpacity
             style={styles.botaoVoltar}
-            onPress={() => router.back()}
+            onPress={() => router.dismissTo("/dashboard")}
             disabled={carregando}
           >
             <Text style={styles.textoBotaoVoltar}>Voltar</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.botaoConfirmar, carregando && { opacity: 0.7 }]}
+            style={[
+              styles.botaoConfirmar,
+              (carregando || agendamentoBloqueado || verificandoBloqueio) && {
+                opacity: 0.5,
+              },
+            ]}
             onPress={agendar}
-            disabled={carregando}
+            disabled={carregando || agendamentoBloqueado || verificandoBloqueio}
           >
             <Text style={styles.textoBotaoConfirmar}>
               {carregando ? "Agendando..." : "Confirmar agendamento"}

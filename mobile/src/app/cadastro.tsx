@@ -9,8 +9,9 @@ import {
 } from "react-native";
 
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { cadastrarAluno, loginAluno } from "../services/api";
+import { cadastrarAluno } from "../services/api";
 import { useState } from "react";
 
 export default function CadastroScreen() {
@@ -27,11 +28,19 @@ export default function CadastroScreen() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  const [programaSelecionado, setProgramaSelecionado] = useState<number | null>(
-    null,
+  const [programasSelecionados, setProgramasSelecionados] = useState<number[]>(
+    [],
   );
 
   const [carregando, setCarregando] = useState(false);
+
+  function alternarPrograma(id: number) {
+    setProgramasSelecionados((anteriores) =>
+      anteriores.includes(id)
+        ? anteriores.filter((item) => item !== id)
+        : [...anteriores, id],
+    );
+  }
 
   async function cadastrar() {
     if (
@@ -41,7 +50,7 @@ export default function CadastroScreen() {
       !curso.trim() ||
       !username.trim() ||
       !password.trim() ||
-      !programaSelecionado
+      programasSelecionados.length === 0
     ) {
       Alert.alert("Atenção", "Preencha todos os campos.");
       return;
@@ -56,21 +65,27 @@ export default function CadastroScreen() {
         contato: contato.trim(),
         curso: curso.trim(),
 
-        programas: programaSelecionado ? [programaSelecionado] : [],
+        programas: programasSelecionados,
 
         username: username.trim(),
         password,
       });
 
-      const dadosLogin = await loginAluno(username.trim(), password);
+      await AsyncStorage.setItem(
+        "cadastro_concluido",
+        JSON.stringify({
+          cpf: cpf.trim(),
+          nome: nome.trim(),
+          contato: contato.trim(),
+          curso: curso.trim(),
+          programa: programas
+            .filter((item) => programasSelecionados.includes(item.id))
+            .map((item) => item.nome)
+            .join(", "),
+        }),
+      );
 
-      await AsyncStorage.setItem("access", dadosLogin.access);
-
-      await AsyncStorage.setItem("refresh", dadosLogin.refresh);
-
-      Alert.alert("Cadastro realizado", "Sua conta foi criada com sucesso.");
-
-      router.replace("/agendamento");
+      router.replace("/cadastro-concluido");
     } catch (error) {
       Alert.alert(
         "Erro",
@@ -87,99 +102,191 @@ export default function CadastroScreen() {
     <ScrollView
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.titulo}>Criar cadastro</Text>
+      {/* CABEÇALHO */}
+      <View style={styles.cabecalho}>
+        <View style={styles.faixaLaranja} />
 
-      <Text style={styles.subtitulo}>
-        Informe seus dados para acessar o SisProfi
-      </Text>
+        <Ionicons
+          name="school-outline"
+          size={110}
+          color="#0B5598"
+          style={styles.iconeCabecalho}
+        />
 
-      <TextInput
-        style={styles.input}
-        placeholder="CPF"
-        value={cpf}
-        onChangeText={setCpf}
-        keyboardType="numeric"
-        maxLength={11}
-      />
+        <Text style={styles.marca}>PROUNI E FIES</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Nome completo"
-        value={nome}
-        onChangeText={setNome}
-      />
+        <Text style={styles.titulo}>Cadastro do{"\n"}aluno</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Contato"
-        value={contato}
-        onChangeText={setContato}
-        keyboardType="phone-pad"
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Curso"
-        value={curso}
-        onChangeText={setCurso}
-      />
-
-      <Text style={styles.label}>Programa</Text>
-
-      <View style={styles.programas}>
-        {programas.map((programa) => (
-          <TouchableOpacity
-            key={programa.id}
-            style={[
-              styles.botaoPrograma,
-              programaSelecionado === programa.id &&
-                styles.botaoProgramaSelecionado,
-            ]}
-            onPress={() => setProgramaSelecionado(programa.id)}
-          >
-            <Text
-              style={[
-                styles.textoPrograma,
-                programaSelecionado === programa.id &&
-                  styles.textoProgramaSelecionado,
-              ]}
-            >
-              {programa.nome}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        <Text style={styles.subtitulo}>Sistema de atendimento acadêmico</Text>
       </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Usuário"
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-      />
+      {/* CONTEÚDO */}
+      <View style={styles.conteudo}>
+        <Text style={styles.tituloCadastro}>Criar cadastro</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Senha"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-
-      <TouchableOpacity
-        style={styles.botao}
-        onPress={cadastrar}
-        disabled={carregando}
-      >
-        <Text style={styles.textoBotao}>
-          {carregando ? "Criando cadastro..." : "Cadastrar"}
+        <Text style={styles.descricao}>
+          Informe seus dados para acessar o SisProfi.
         </Text>
-      </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.replace("/")}>
-        <Text style={styles.voltar}>Já tenho cadastro</Text>
-      </TouchableOpacity>
+        {/* CPF */}
+        <Text style={styles.label}>CPF</Text>
+
+        <View style={styles.campo}>
+          <Ionicons name="card-outline" size={22} color="#9BBBD8" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Informe seu CPF"
+            placeholderTextColor="#9BBBD8"
+            value={cpf}
+            onChangeText={setCpf}
+            keyboardType="numeric"
+            maxLength={11}
+          />
+        </View>
+
+        {/* NOME */}
+        <Text style={styles.label}>Nome completo</Text>
+
+        <View style={styles.campo}>
+          <Ionicons name="person-outline" size={22} color="#9BBBD8" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Informe seu nome"
+            placeholderTextColor="#9BBBD8"
+            value={nome}
+            onChangeText={setNome}
+          />
+        </View>
+
+        {/* CONTATO */}
+        <Text style={styles.label}>Contato</Text>
+
+        <View style={styles.campo}>
+          <Ionicons name="call-outline" size={22} color="#9BBBD8" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Informe seu telefone"
+            placeholderTextColor="#9BBBD8"
+            value={contato}
+            onChangeText={setContato}
+            keyboardType="phone-pad"
+          />
+        </View>
+
+        {/* CURSO */}
+        <Text style={styles.label}>Curso</Text>
+
+        <View style={styles.campo}>
+          <Ionicons name="school-outline" size={22} color="#9BBBD8" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Informe seu curso"
+            placeholderTextColor="#9BBBD8"
+            value={curso}
+            onChangeText={setCurso}
+          />
+        </View>
+
+        {/* PROGRAMAS */}
+        <Text style={styles.label}>Programa(s)</Text>
+
+        <View style={styles.programas}>
+          {programas.map((programa) => (
+            <TouchableOpacity
+              key={programa.id}
+              style={[
+                styles.botaoPrograma,
+                programasSelecionados.includes(programa.id) &&
+                  styles.botaoProgramaSelecionado,
+              ]}
+              onPress={() => alternarPrograma(programa.id)}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={
+                  programasSelecionados.includes(programa.id)
+                    ? "checkbox-outline"
+                    : "square-outline"
+                }
+                size={20}
+                color={
+                  programasSelecionados.includes(programa.id)
+                    ? "#FFFFFF"
+                    : "#064F91"
+                }
+              />
+
+              <Text
+                style={[
+                  styles.textoPrograma,
+                  programasSelecionados.includes(programa.id) &&
+                    styles.textoProgramaSelecionado,
+                ]}
+              >
+                {programa.nome}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* USUÁRIO */}
+        <Text style={styles.label}>Usuário</Text>
+
+        <View style={styles.campo}>
+          <Ionicons name="person-circle-outline" size={22} color="#9BBBD8" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Crie seu usuário"
+            placeholderTextColor="#9BBBD8"
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </View>
+
+        {/* SENHA */}
+        <Text style={styles.label}>Senha</Text>
+
+        <View style={styles.campo}>
+          <Ionicons name="lock-closed-outline" size={22} color="#9BBBD8" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Crie sua senha"
+            placeholderTextColor="#9BBBD8"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+        </View>
+
+        {/* BOTÃO CADASTRAR */}
+        <TouchableOpacity
+          style={[styles.botao, carregando && { opacity: 0.6 }]}
+          onPress={cadastrar}
+          disabled={carregando}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.textoBotao}>
+            {carregando ? "Criando cadastro..." : "Cadastrar"}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => router.replace("/")}>
+          <Text style={styles.voltar}>
+            Já possui uma conta?{" "}
+            <Text style={styles.linkLogin}>Faça login</Text>
+          </Text>
+        </TouchableOpacity>
+      </View>
     </ScrollView>
   );
 }
@@ -187,83 +294,163 @@ export default function CadastroScreen() {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 24,
-    justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
 
+  cabecalho: {
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: "#064F91",
+    paddingHorizontal: 28,
+    paddingTop: 24,
+    paddingBottom: 35,
+  },
+
+  faixaLaranja: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 10,
+    backgroundColor: "#FF681D",
+  },
+
+  iconeCabecalho: {
+    position: "absolute",
+    right: 15,
+    top: 20,
+    opacity: 0.9,
+  },
+
+  marca: {
+    color: "#FF681D",
+    fontSize: 12,
+    fontWeight: "800",
+    marginBottom: 10,
+  },
+
   titulo: {
-    fontSize: 28,
-    fontWeight: "700",
-    marginBottom: 8,
+    fontSize: 26,
+    fontWeight: "900",
+    color: "#FFFFFF",
   },
 
   subtitulo: {
-    fontSize: 16,
+    fontSize: 12,
+    color: "#FFFFFF",
+    marginTop: 12,
+  },
+
+  conteudo: {
+    flex: 1,
+    marginTop: -12,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
+  },
+
+  tituloCadastro: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: "#064F91",
+    textAlign: "center",
+  },
+
+  descricao: {
+    fontSize: 13,
+    color: "#064F91",
+    textAlign: "center",
+    marginTop: 8,
     marginBottom: 24,
   },
 
-  input: {
+  label: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#064F91",
+    marginBottom: 6,
+  },
+
+  campo: {
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderWidth: 1,
-    borderColor: "#CCCCCC",
+    borderColor: "#2E71B8",
     borderRadius: 8,
-    padding: 14,
+    paddingHorizontal: 12,
     marginBottom: 14,
-    fontSize: 16,
+  },
+
+  input: {
+    flex: 1,
+    fontSize: 14,
+    color: "#064F91",
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+  },
+
+  programas: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 16,
+  },
+
+  botaoPrograma: {
+    flex: 1,
+    height: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#2E71B8",
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+  },
+
+  botaoProgramaSelecionado: {
+    backgroundColor: "#064F91",
+    borderColor: "#064F91",
+  },
+
+  textoPrograma: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#064F91",
+  },
+
+  textoProgramaSelecionado: {
+    color: "#FFFFFF",
   },
 
   botao: {
-    backgroundColor: "#0B5598",
-    padding: 16,
+    height: 50,
+    backgroundColor: "#FF681D",
     borderRadius: 8,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 8,
   },
 
   textoBotao: {
     color: "#FFFFFF",
-    fontWeight: "700",
     fontSize: 16,
+    fontWeight: "800",
   },
 
   voltar: {
     textAlign: "center",
     marginTop: 20,
-    color: "#0B5598",
-    fontWeight: "600",
+    fontSize: 13,
+    color: "#064F91",
   },
 
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
-
-  programas: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 14,
-  },
-
-  botaoPrograma: {
-    flex: 1,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#CCCCCC",
-    borderRadius: 8,
-    alignItems: "center",
-  },
-
-  botaoProgramaSelecionado: {
-    backgroundColor: "#0B5598",
-    borderColor: "#0B5598",
-  },
-
-  textoPrograma: {
-    fontWeight: "600",
-  },
-
-  textoProgramaSelecionado: {
-    color: "#FFFFFF",
+  linkLogin: {
+    color: "#FF681D",
+    fontWeight: "800",
   },
 });

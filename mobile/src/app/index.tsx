@@ -8,10 +8,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  ScrollView,
 } from "react-native";
 
 import { useRouter } from "expo-router";
-import { loginAluno } from "../services/api";
+import { Ionicons } from "@expo/vector-icons";
+import { loginAluno, buscarMeuPerfil } from "../services/api";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -37,9 +39,13 @@ export default function LoginScreen() {
       await AsyncStorage.setItem("access", dados.access);
       await AsyncStorage.setItem("refresh", dados.refresh);
 
-      console.log("TOKEN:", dados.access);
+      const aluno = await buscarMeuPerfil();
 
-      router.replace("/agendamento");
+      if (aluno.primeiro_acesso) {
+        router.replace("/perfil");
+      } else {
+        router.replace("/dashboard");
+      }
     } catch (error) {
       console.error("ERRO NO LOGIN:", error);
 
@@ -48,100 +54,233 @@ export default function LoginScreen() {
           ? error.message
           : "Não foi possível realizar o login.",
       );
+    } finally {
+      setCarregando(false);
     }
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.titulo}>PROUNI E FIES</Text>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      {/* CABEÇALHO */}
+      <View style={styles.cabecalho}>
+        <View style={styles.faixaLaranja} />
 
-      <Text style={styles.subtitulo}>Acesse sua conta</Text>
+        <Ionicons
+          name="school-outline"
+          size={110}
+          color="#0B5598"
+          style={styles.iconeCabecalho}
+        />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Usuário"
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-      />
+        <Text style={styles.marca}>PROUNI E FIES</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Senha"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
+        <Text style={styles.titulo}>Bem-vindo{"\n"}ao SisProfi</Text>
 
-      {erro ? (
-        <Text
-          style={{
-            color: "red",
-            marginBottom: 12,
-            textAlign: "center",
-            fontWeight: "600",
-          }}
-        >
-          {erro}
-        </Text>
-      ) : null}
+        <Text style={styles.subtitulo}>Sistema de atendimento acadêmico</Text>
+      </View>
 
-      <TouchableOpacity
-        style={styles.botao}
-        onPress={entrar}
-        disabled={carregando}
-      >
-        <Text style={styles.textoBotao}>
-          {carregando ? "Entrando..." : "Entrar"}
-        </Text>
-      </TouchableOpacity>
+      {/* CONTEÚDO */}
+      <View style={styles.conteudo}>
+        <View style={styles.apresentacao}>
+          <Text style={styles.tituloLogin}>Acesse sua conta</Text>
 
-      <TouchableOpacity onPress={() => router.push("/cadastro")}>
-        <Text style={styles.cadastro}>Ainda não possui conta? Cadastre-se</Text>
-      </TouchableOpacity>
-    </View>
+          <Text style={styles.descricao}>
+            Informe seus dados para entrar no sistema.
+          </Text>
+        </View>
+
+        {/* FORMULÁRIO */}
+        <View style={styles.formulario}>
+          <Text style={styles.label}>Usuário</Text>
+
+          <View style={styles.campo}>
+            <Ionicons name="person-outline" size={22} color="#9BBBD8" />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Informe seu usuário"
+              placeholderTextColor="#9BBBD8"
+              value={username}
+              onChangeText={setUsername}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <Text style={styles.label}>Senha</Text>
+
+          <View style={styles.campo}>
+            <Ionicons name="lock-closed-outline" size={22} color="#9BBBD8" />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Informe sua senha"
+              placeholderTextColor="#9BBBD8"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+            />
+          </View>
+
+          {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+
+          <TouchableOpacity
+            style={[styles.botao, carregando && { opacity: 0.6 }]}
+            onPress={entrar}
+            disabled={carregando}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.textoBotao}>
+              {carregando ? "Entrando..." : "Entrar"}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => router.push("/cadastro")}>
+            <Text style={styles.cadastro}>
+              Ainda não possui conta?{" "}
+              <Text style={styles.linkCadastro}>Cadastre-se</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* RODAPÉ */}
+        <View style={styles.rodape}>
+          <Text style={styles.textoRodape}>
+            Sistema de atendimento acadêmico
+          </Text>
+
+          <Text style={styles.textoRodape}>PROUNI E FIES</Text>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
 
+/* ESTILOS */
+
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
+    flexGrow: 1,
     backgroundColor: "#FFFFFF",
   },
 
-  titulo: {
-    fontSize: 28,
+  cabecalho: {
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: "#064F91",
+    paddingHorizontal: 28,
+    paddingTop: 30,
+    paddingBottom: 45,
+  },
+
+  faixaLaranja: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 10,
+    backgroundColor: "#FF681D",
+  },
+
+  iconeCabecalho: {
+    position: "absolute",
+    right: 15,
+    top: 25,
+    opacity: 0.9,
+  },
+
+  marca: {
+    color: "#FF681D",
+    fontSize: 12,
     fontWeight: "800",
-    color: "#0B5598",
-    textAlign: "center",
+    marginBottom: 12,
+  },
+
+  titulo: {
+    fontSize: 30,
+    fontWeight: "900",
+    color: "#FFFFFF",
   },
 
   subtitulo: {
-    marginTop: 8,
-    marginBottom: 30,
-    fontSize: 18,
+    fontSize: 12,
+    color: "#FFFFFF",
+    marginTop: 14,
+  },
+
+  conteudo: {
+    flex: 1,
+    marginTop: -12,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    paddingHorizontal: 24,
+    paddingVertical: 30,
+    justifyContent: "space-between",
+  },
+
+  apresentacao: {
+    marginTop: 20,
+  },
+
+  tituloLogin: {
+    fontSize: 28,
+    fontWeight: "900",
     color: "#064F91",
     textAlign: "center",
   },
 
-  input: {
-    height: 50,
+  descricao: {
+    fontSize: 14,
+    color: "#064F91",
+    textAlign: "center",
+    marginTop: 12,
+  },
+
+  formulario: {
+    width: "100%",
+    marginVertical: 35,
+  },
+
+  label: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#064F91",
+    marginBottom: 8,
+  },
+
+  campo: {
+    height: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderWidth: 1,
     borderColor: "#2E71B8",
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    marginBottom: 14,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    marginBottom: 22,
+  },
+
+  input: {
+    flex: 1,
+    fontSize: 15,
+    color: "#064F91",
+    paddingVertical: 0,
+    paddingHorizontal: 0,
   },
 
   botao: {
+    width: "100%",
     height: 50,
     backgroundColor: "#FF681D",
-    borderRadius: 10,
+    borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 5,
+    marginTop: 10,
   },
 
   textoBotao: {
@@ -151,9 +290,33 @@ const styles = StyleSheet.create({
   },
 
   cadastro: {
-    marginTop: 20,
+    marginTop: 24,
     textAlign: "center",
-    color: "#0B5598",
+    color: "#064F91",
+    fontSize: 13,
+  },
+
+  linkCadastro: {
+    color: "#FF681D",
+    fontWeight: "800",
+  },
+
+  erro: {
+    color: "#DC2626",
+    marginBottom: 12,
+    textAlign: "center",
     fontWeight: "600",
+    fontSize: 13,
+  },
+
+  rodape: {
+    alignItems: "center",
+    gap: 5,
+    paddingBottom: 10,
+  },
+
+  textoRodape: {
+    color: "#9BBBD8",
+    fontSize: 12,
   },
 });

@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 const API_URL =
   Platform.OS === "web"
     ? "http://localhost:8000/api/v1"
-    : "http://10.182.194.69:8000/api/v1";
+    : "http://192.168.7.4:8000/api/v1";
 
 export async function loginAluno(username: string, password: string) {
   const response = await fetch(`${API_URL}/token/`, {
@@ -19,9 +19,6 @@ export async function loginAluno(username: string, password: string) {
   });
 
   const texto = await response.text();
-
-  console.log("STATUS:", response.status);
-  console.log("RESPOSTA API:", texto);
 
   let dados;
 
@@ -167,6 +164,7 @@ export type PerfilAluno = {
   curso: string;
   programas: number[];
   nomes_programas: string[];
+  primeiro_acesso: boolean;
 };
 
 export async function buscarMeuPerfil(): Promise<PerfilAluno> {
@@ -188,6 +186,190 @@ export async function buscarMeuPerfil(): Promise<PerfilAluno> {
   if (!response.ok) {
     throw new Error(
       dados?.detail || "Não foi possível carregar o perfil do aluno.",
+    );
+  }
+
+  return dados;
+}
+
+export async function confirmarPerfilAluno(): Promise<PerfilAluno> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(`${API_URL}/alunos/confirmar-perfil/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const dados = await response.json();
+
+  if (!response.ok) {
+    throw new Error(dados?.detail || "Não foi possível confirmar o perfil.");
+  }
+
+  return dados;
+}
+
+export async function atualizarMeuPerfil(dados: {
+  nome: string;
+  contato: string;
+  curso: string;
+}): Promise<PerfilAluno> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(`${API_URL}/alunos/me/`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(dados),
+  });
+
+  const resposta = await response.json();
+
+  if (!response.ok) {
+    throw new Error(resposta?.detail || "Não foi possível atualizar o perfil.");
+  }
+
+  return resposta;
+}
+
+export type DashboardAluno = {
+  atendimentos_ativos: number;
+  pendencias_abertas: number;
+  agendamentos_concluidos: number;
+};
+
+export async function buscarDashboardAluno(): Promise<DashboardAluno> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(`${API_URL}/alunos/dashboard/`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const dados = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      dados?.detail || "Não foi possível carregar os dados do dashboard.",
+    );
+  }
+
+  return dados;
+}
+
+export type AgendamentoAluno = {
+  id: number;
+  aluno: string;
+  data: string;
+  horario: string;
+  motivo: string;
+  status: string;
+  nomes_programas: string[];
+};
+
+export async function listarMeusAgendamentos(): Promise<AgendamentoAluno[]> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(`${API_URL}/agendamentos/meus-agendamentos/`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const dados = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      dados?.detail || "Não foi possível consultar os agendamentos.",
+    );
+  }
+
+  return dados;
+}
+
+export async function cancelarMeuAgendamento(
+  id: number,
+): Promise<AgendamentoAluno> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/agendamentos/${id}/cancelar-agendamento/`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  const dados = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      dados?.detail || "Não foi possível cancelar o agendamento.",
+    );
+  }
+
+  return dados;
+}
+
+export type PendenciaAluno = {
+  id: number;
+  atendimento: number;
+  descricao: string;
+  status: string;
+  data_criacao: string;
+  nomes_programas: string[];
+  status_atendimento: string;
+};
+
+export async function listarMinhasPendencias(): Promise<PendenciaAluno[]> {
+  const token = await AsyncStorage.getItem("access");
+
+  if (!token) {
+    throw new Error("Sessão não encontrada. Faça login novamente.");
+  }
+
+  const response = await fetch(`${API_URL}/pendencias/minhas-pendencias/`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const dados = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      dados?.detail || "Não foi possível consultar as pendências.",
     );
   }
 
