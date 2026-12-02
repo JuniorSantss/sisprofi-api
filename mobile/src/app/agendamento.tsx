@@ -174,12 +174,18 @@ export default function AgendamentoScreen() {
         },
       });
     } catch (error) {
-      Alert.alert(
-        "Não foi possível agendar",
+      const mensagem =
         error instanceof Error
           ? error.message
-          : "Não foi possível realizar o agendamento.",
-      );
+          : "Não foi possível realizar o agendamento.";
+
+      console.error("Erro ao agendar:", error);
+
+      if (Platform.OS === "web") {
+        window.alert(mensagem);
+      } else {
+        Alert.alert("Não foi possível agendar", mensagem);
+      }
 
       setHorario("");
       setMostrarHorarios(false);
