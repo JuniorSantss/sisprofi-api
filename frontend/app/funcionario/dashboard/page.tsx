@@ -133,7 +133,11 @@ export default function DashboardPage() {
         aluno: aluno?.nome || agendamento.aluno,
         motivo: agendamento.motivo,
 
-        status: atendimento ? atendimento.status : agendamento.status,
+        status: atendimento
+          ? atendimento.status
+          : agendamento.status === "Concluído"
+            ? "Encerrado"
+            : agendamento.status,
       };
     });
 

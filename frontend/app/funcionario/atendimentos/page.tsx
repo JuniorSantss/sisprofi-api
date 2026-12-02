@@ -312,7 +312,10 @@ export default function AtendimentosPage() {
       }
 
       if (filtroStatus === "Concluído") {
-        return card.atendimento.status === "Concluído";
+        return (
+          card.atendimento.status === "Concluído" &&
+          card.atendimento.data_atendimento === obterDataHoje()
+        );
       }
 
       return true;
