@@ -198,8 +198,8 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
             "17:00",
         ]
 
-        agendamentos = Agendamento.objects.filter(
-            data=data_selecionada, status="Agendado"
+        agendamentos = Agendamento.objects.filter(data=data_selecionada).exclude(
+            status__in=["Cancelado", "Cancelada"]
         )
 
         ocupados = {
