@@ -1,8 +1,8 @@
 from rest_framework import viewsets, status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
+from .permissions import IsFuncionario, IsAluno
 from datetime import date
 from django.db import IntegrityError, transaction
 
@@ -29,7 +29,7 @@ from .serializers import (
 class AlunoViewSet(viewsets.ModelViewSet):
     queryset = Aluno.objects.all()
     serializer_class = AlunoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFuncionario]
 
     @action(
         detail=False,
@@ -51,7 +51,7 @@ class AlunoViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["get", "patch"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="me",
     )
     def me(self, request):
@@ -87,7 +87,7 @@ class AlunoViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["post"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="confirmar-perfil",
     )
     def confirmar_perfil(self, request):
@@ -112,7 +112,7 @@ class AlunoViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["get"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="dashboard",
     )
     def dashboard(self, request):
@@ -156,13 +156,13 @@ class ProgramaViewSet(viewsets.ModelViewSet):
         if self.action == "list":
             return [AllowAny()]
 
-        return [IsAuthenticated()]
+        return [IsFuncionario()]
 
 
 class AgendamentoViewSet(viewsets.ModelViewSet):
     queryset = Agendamento.objects.all()
     serializer_class = AgendamentoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFuncionario]
 
     @action(
         detail=False,
@@ -220,7 +220,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["post"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="meu-agendamento",
     )
     def meu_agendamento(self, request):
@@ -261,7 +261,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["get"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="meus-agendamentos",
     )
     def meus_agendamentos(self, request):
@@ -287,7 +287,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=["post"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="cancelar-agendamento",
     )
     def cancelar_agendamento(self, request, pk=None):
@@ -339,18 +339,18 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 class AtendimentoViewSet(viewsets.ModelViewSet):
     queryset = Atendimento.objects.all()
     serializer_class = AtendimentoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFuncionario]
 
 
 class FuncionarioViewSet(viewsets.ModelViewSet):
     queryset = Funcionario.objects.all()
     serializer_class = FuncionarioSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFuncionario]
 
     @action(
         detail=False,
         methods=["get"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsFuncionario],
         url_path="me",
     )
     def me(self, request):
@@ -372,7 +372,7 @@ class FuncionarioViewSet(viewsets.ModelViewSet):
 class PendenciaViewSet(viewsets.ModelViewSet):
     queryset = Pendencia.objects.all()
     serializer_class = PendenciaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFuncionario]
 
     def perform_destroy(self, instance):
         atendimento = instance.atendimento
@@ -398,7 +398,7 @@ class PendenciaViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["get"],
-        permission_classes=[IsAuthenticated],
+        permission_classes=[IsAluno],
         url_path="minhas-pendencias",
     )
     def minhas_pendencias(self, request):
